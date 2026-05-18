@@ -51,10 +51,10 @@ def register_handler_class(handler_class):
     Handler classes must be an implementation of AbstractAsdkExceptionHandler, else AsdkSetupException is raised.
 
     Args:
-        handler_class (_type_): _description_
+        handler_class: A subclass of AbstractAsdkExceptionHandler to register as an additional error handler.
 
     Raises:
-        AsdkSetupException: _description_
+        AsdkSetupException: If handler_class is not a subclass of AbstractAsdkExceptionHandler.
     """
     if not issubclass(handler_class, AbstractAsdkExceptionHandler):
         raise AsdkSetupException("Unable to register provided exception handler. Must be an implementation of AbstractAsdkExceptionHandler.")
@@ -87,8 +87,7 @@ def asdk_exception_handler(func):
 
             if sdk_should_handle_errors:
                 if exception_handler is not None:
-                    eh = _map_exception_to_handler(original_exception)
-                    eh.handle_error()
+                    exception_handler.handle_error()
                 else:
                     _logger.warning("Exception handler not implemented for this type. Raising original exception for caller to handle.")
                     _logger.error(original_exception)

@@ -17,10 +17,8 @@ limitations under the License.
 
 class AsdkSetupException(Exception):
     """
-    Raised for any invalid setup action performed
-
-    Args:
-        Exception (_type_): _description_
+    Raised for any invalid setup action performed, such as
+    registering an incompatible handler class or providing an invalid configuration.
     """
 
     def __init__(self, message="ASDK Setup Exception", *args: object):
@@ -30,10 +28,8 @@ class AsdkSetupException(Exception):
 
 class AsdkApiException(Exception):
     """
-    To be raised by AladdinSDK's internal API Wrapper implementation
-
-    Args:
-        Exception (_type_): _description_
+    Raised by AladdinSDK's internal API wrapper when an API call
+    encounters an unrecoverable error.
     """
 
     def __init__(self, message="API Wrapper Exception", *args: object) -> None:
@@ -43,10 +39,8 @@ class AsdkApiException(Exception):
 
 class AsdkAdcException(Exception):
     """
-    To be raised by AladdinSDK's internal ADC Wrapper implementation
-
-    Args:
-        Exception (_type_): _description_
+    Raised by AladdinSDK's internal ADC (Aladdin Data Cloud) wrapper
+    when a data cloud operation fails.
     """
 
     def __init__(self, message="ADC Wrapper Exception", *args: object) -> None:
@@ -56,10 +50,8 @@ class AsdkAdcException(Exception):
 
 class AsdkExportDataException(Exception):
     """
-    To be raised by AladdinSDK's internal export data implementation
-
-    Args:
-        Exception (_type_): _description_
+    Raised when an error occurs during data export operations,
+    such as writing query results to a file or external storage.
     """
 
     def __init__(self, message="Export Data Exception", *args: object) -> None:
@@ -69,10 +61,8 @@ class AsdkExportDataException(Exception):
 
 class AsdkEmailNotificationException(Exception):
     """
-    To be raised by AladdinSDK's internal email notification implementation
-
-    Args:
-        Exception (_type_): _description_
+    Raised when the SDK fails to send an email notification,
+    for example due to missing SMTP configuration or delivery failure.
     """
 
     def __init__(self, message="Email Notification Exception", *args: object) -> None:
@@ -82,10 +72,8 @@ class AsdkEmailNotificationException(Exception):
 
 class AsdkTransformationException(Exception):
     """
-    To be raised by utility reading, converting data from one form to another.
-        String to json, json to dataset, etc.
-    Args:
-        Exception (_type_): _description_
+    Raised when a data transformation fails, such as converting
+    a string to JSON, or a JSON response to a pandas DataFrame.
     """
 
     def __init__(self, message="", *args: object) -> None:
@@ -95,10 +83,8 @@ class AsdkTransformationException(Exception):
 
 class AsdkOAuthException(Exception):
     """
-    Raised for any failed response from OAuth token end point
-
-    Args:
-        Exception (_type_): _description_
+    Raised when the OAuth token endpoint returns a failed response,
+    such as invalid credentials or an expired refresh token.
     """
 
     def __init__(self, message="OAuth Token exception", *args: object) -> None:
@@ -108,10 +94,8 @@ class AsdkOAuthException(Exception):
 
 class AsdkStorageException(Exception):
     """
-    Raised for any failed response from Storage module
-
-    Args:
-        Exception (_type_): _description_
+    Raised when a storage operation fails, such as an S3 upload,
+    download, or permission error.
     """
 
     def __init__(self, message="Storage exception", *args: object) -> None:
