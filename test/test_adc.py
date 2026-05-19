@@ -799,3 +799,393 @@ class TestAdcClientSnowparkConnectivity(TestCase):
 
         test_subject.use_schema("GADGETS")
         mock_cursor.execute.assert_called_with("USE SCHEMA GADGETS")
+
+
+class TestAdcClientBranchCoverage(TestCase):
+    """Tests targeting uncovered branches in ADCClient."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.env_patcher = mock.patch.dict(os.environ, {
+            "ASDK_USER_CONFIG_FILE": "test/resources/testdata/sample_user_settings_all_values_set.yaml",
+            "ASDK_DEFAULTWEBSERVER": "http://dummy.dws.com"
+        })
+        cls.env_patcher.start()
+        utils.reload_modules()
+        super().setUpClass()
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        cls.env_patcher.stop()
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_use_warehouse_none_is_noop(self, generate_conn_mock):
+        from aladdinsdk.adc.client import ADCClient
+        test_subject = ADCClient()
+        original_warehouse = test_subject._warehouse
+        test_subject.use_warehouse(None)
+        self.assertEqual(test_subject._warehouse, original_warehouse)
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_use_role_none_is_noop(self, generate_conn_mock):
+        from aladdinsdk.adc.client import ADCClient
+        test_subject = ADCClient()
+        original_role = test_subject._role
+        test_subject.use_role(None)
+        self.assertEqual(test_subject._role, original_role)
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_use_database_none_is_noop(self, generate_conn_mock):
+        from aladdinsdk.adc.client import ADCClient
+        test_subject = ADCClient()
+        original_database = test_subject._database
+        test_subject.use_database(None)
+        self.assertEqual(test_subject._database, original_database)
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_use_schema_none_is_noop(self, generate_conn_mock):
+        from aladdinsdk.adc.client import ADCClient
+        test_subject = ADCClient()
+        original_schema = test_subject._schema
+        test_subject.use_schema(None)
+        self.assertEqual(test_subject._schema, original_schema)
+
+    @mock.patch('snowflake.connector.connect')
+    @mock.patch('aladdinsdk.common.authentication.adc.AladdinAPI')
+    @mock.patch('requests.get', side_effect=extmocks.mocked_successful_requests_get)
+    def test_reconnect_when_connection_inactive(self, requests_mock, api_patch, sfc_mock):
+        token_response_body = MagicMock()
+        token_response_body.access_token = "goldeneyegoldkey"
+        mock_api_client = MagicMock()
+        mock_api_client.call_api = Mock(return_value=token_response_body)
+        api_patch.return_value = mock_api_client
+
+        mock_snowflake_connection = MagicMock()
+        mock_snowflake_connection.is_closed.return_value = True
+        sfc_mock.return_value = mock_snowflake_connection
+
+        import aladdinsdk.adc.client
+        importlib.reload(aladdinsdk.adc.client)
+        from aladdinsdk.adc.client import ADCClient
+
+        test_subject = ADCClient()
+        test_subject._connection = None
+        test_subject.reconnect()
+        self.assertIsNotNone(test_subject._connection)
+
+    @mock.patch('snowflake.connector.connect')
+    @mock.patch('aladdinsdk.common.authentication.adc.AladdinAPI')
+    @mock.patch('requests.get', side_effect=extmocks.mocked_successful_requests_get)
+    def test_close_connection_connector_active(self, requests_mock, api_patch, sfc_mock):
+        token_response_body = MagicMock()
+        token_response_body.access_token = "goldeneyegoldkey"
+        mock_api_client = MagicMock()
+        mock_api_client.call_api = Mock(return_value=token_response_body)
+        api_patch.return_value = mock_api_client
+
+        mock_snowflake_connection = MagicMock()
+        mock_snowflake_connection.is_closed.return_value = False
+        mock_snowflake_connection.close.return_value = None
+        sfc_mock.return_value = mock_snowflake_connection
+
+        import aladdinsdk.adc.client
+        importlib.reload(aladdinsdk.adc.client)
+        from aladdinsdk.adc.client import ADCClient
+
+        test_subject = ADCClient()
+        result = test_subject.close_connection()
+        mock_snowflake_connection.close.assert_called_once()
+
+    @mock.patch('snowflake.connector.connect')
+    @mock.patch('aladdinsdk.common.authentication.adc.AladdinAPI')
+    @mock.patch('requests.get', side_effect=extmocks.mocked_successful_requests_get)
+    def test_close_connection_connector_inactive(self, requests_mock, api_patch, sfc_mock):
+        token_response_body = MagicMock()
+        token_response_body.access_token = "goldeneyegoldkey"
+        mock_api_client = MagicMock()
+        mock_api_client.call_api = Mock(return_value=token_response_body)
+        api_patch.return_value = mock_api_client
+
+        mock_snowflake_connection = MagicMock()
+        mock_snowflake_connection.is_closed.return_value = True
+        sfc_mock.return_value = mock_snowflake_connection
+
+        import aladdinsdk.adc.client
+        importlib.reload(aladdinsdk.adc.client)
+        from aladdinsdk.adc.client import ADCClient
+
+        test_subject = ADCClient()
+        test_subject._connection = None
+        result = test_subject.close_connection()
+        self.assertFalse(result)
+
+    @mock.patch('snowflake.connector.connect')
+    @mock.patch('aladdinsdk.common.authentication.adc.AladdinAPI')
+    @mock.patch('requests.get', side_effect=extmocks.mocked_successful_requests_get)
+    def test_get_connection_creates_new_when_inactive(self, requests_mock, api_patch, sfc_mock):
+        token_response_body = MagicMock()
+        token_response_body.access_token = "goldeneyegoldkey"
+        mock_api_client = MagicMock()
+        mock_api_client.call_api = Mock(return_value=token_response_body)
+        api_patch.return_value = mock_api_client
+
+        mock_snowflake_connection = MagicMock()
+        mock_snowflake_connection.is_closed.return_value = False
+        sfc_mock.return_value = mock_snowflake_connection
+
+        import aladdinsdk.adc.client
+        importlib.reload(aladdinsdk.adc.client)
+        from aladdinsdk.adc.client import ADCClient
+
+        test_subject = ADCClient()
+        test_subject._connection = None
+        conn = test_subject.get_connection()
+        self.assertIsNotNone(conn)
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_update_domain_sdk_query_tag_suffix_valid(self, generate_conn_mock):
+        from aladdinsdk.adc.client import update_domain_sdk_query_tag_suffix, ADCClient
+        import aladdinsdk.adc.client as adc_module
+        update_domain_sdk_query_tag_suffix("MyDomain")
+        self.assertEqual(adc_module._DEFAULT_SDK_QUERY_TAG_SUFFIX, "MyDomain")
+        test_subject = ADCClient()
+        self.assertIn("QueryViaSDK-AladdinSDK-MyDomain", test_subject._session_parameters['QUERY_TAG'])
+        update_domain_sdk_query_tag_suffix("Core")
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_update_domain_sdk_query_tag_suffix_too_long(self, generate_conn_mock):
+        from aladdinsdk.adc.client import update_domain_sdk_query_tag_suffix
+        from aladdinsdk.common.error.asdkerrors import AsdkAdcException
+        with self.assertRaises(AsdkAdcException):
+            update_domain_sdk_query_tag_suffix("a" * 16)
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_update_domain_sdk_query_tag_suffix_empty(self, generate_conn_mock):
+        from aladdinsdk.adc.client import update_domain_sdk_query_tag_suffix
+        from aladdinsdk.common.error.asdkerrors import AsdkAdcException
+        with self.assertRaises(AsdkAdcException):
+            update_domain_sdk_query_tag_suffix("")
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_validate_identifier_rejects_empty_string(self, generate_conn_mock):
+        from aladdinsdk.adc.client import _validate_identifier
+        from aladdinsdk.common.error.asdkerrors import AsdkAdcException
+        with self.assertRaises(AsdkAdcException):
+            _validate_identifier("", "test_label")
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_validate_identifier_rejects_leading_digit(self, generate_conn_mock):
+        from aladdinsdk.adc.client import _validate_identifier
+        from aladdinsdk.common.error.asdkerrors import AsdkAdcException
+        with self.assertRaises(AsdkAdcException):
+            _validate_identifier("1INVALID", "test_label")
+
+    @mock.patch('requests.get', side_effect=extmocks.mocked_successful_requests_get)
+    @mock.patch('snowflake.snowpark.Session.builder.configs')
+    @mock.patch('snowflake.snowpark.Session.SessionBuilder.create')
+    @mock.patch('aladdinsdk.common.authentication.adc.AladdinAPI')
+    def test_is_connection_active_snowpark_closed(self, api_patch, sf_session_mock, sf_session_builder_mock, requests_mock):
+        token_response_body = MagicMock()
+        token_response_body.access_token = "goldeneyegoldkey"
+        mock_api_client = MagicMock()
+        mock_api_client.call_api = Mock(return_value=token_response_body)
+        api_patch.return_value = mock_api_client
+
+        mock_snowpark_session = MagicMock()
+        mock_snowpark_session.configure_mock(_conn=MagicMock())
+        mock_snowpark_session._conn.is_closed.return_value = False
+        sf_session_mock.return_value = mock_snowpark_session
+
+        import aladdinsdk.adc.client
+        importlib.reload(aladdinsdk.adc.client)
+        from aladdinsdk.adc.client import ADCClient
+
+        test_subject = ADCClient(connection_type="snowflake-snowpark-python")
+        self.assertTrue(test_subject._is_connection_active())
+        mock_snowpark_session._conn.is_closed.return_value = True
+        self.assertFalse(test_subject._is_connection_active())
+
+    @mock.patch('snowflake.connector.connect')
+    @mock.patch('aladdinsdk.common.authentication.adc.AladdinAPI')
+    @mock.patch('requests.get', side_effect=extmocks.mocked_successful_requests_get)
+    def test_is_connection_active_connector_none(self, requests_mock, api_patch, sfc_mock):
+        token_response_body = MagicMock()
+        token_response_body.access_token = "goldeneyegoldkey"
+        mock_api_client = MagicMock()
+        mock_api_client.call_api = Mock(return_value=token_response_body)
+        api_patch.return_value = mock_api_client
+
+        mock_snowflake_connection = MagicMock()
+        mock_snowflake_connection.is_closed.return_value = False
+        sfc_mock.return_value = mock_snowflake_connection
+
+        import aladdinsdk.adc.client
+        importlib.reload(aladdinsdk.adc.client)
+        from aladdinsdk.adc.client import ADCClient
+
+        test_subject = ADCClient()
+        self.assertTrue(test_subject._is_connection_active())
+        test_subject._connection = None
+        self.assertFalse(test_subject._is_connection_active())
+
+    @mock.patch('requests.get', side_effect=extmocks.mocked_successful_requests_get)
+    @mock.patch('snowflake.snowpark.Session.builder.configs')
+    @mock.patch('snowflake.snowpark.Session.SessionBuilder.create')
+    @mock.patch('aladdinsdk.common.authentication.adc.AladdinAPI')
+    def test_execute_with_cursor_snowpark(self, api_patch, sf_session_mock, sf_session_builder_mock, requests_mock):
+        token_response_body = MagicMock()
+        token_response_body.access_token = "goldeneyegoldkey"
+        mock_api_client = MagicMock()
+        mock_api_client.call_api = Mock(return_value=token_response_body)
+        api_patch.return_value = mock_api_client
+
+        mock_snowpark_session = MagicMock()
+        mock_snowpark_session.configure_mock(_conn=MagicMock())
+        mock_snowpark_session._conn.is_closed.return_value = False
+        sf_session_mock.return_value = mock_snowpark_session
+
+        import aladdinsdk.adc.client
+        importlib.reload(aladdinsdk.adc.client)
+        from aladdinsdk.adc.client import ADCClient
+
+        test_subject = ADCClient(connection_type="snowflake-snowpark-python")
+        mock_cursor = test_subject._connection._conn._cursor
+        test_subject._execute_with_cursor("SELECT 1")
+        mock_cursor.execute.assert_called_with("SELECT 1")
+
+    @mock.patch('snowflake.connector.connect')
+    @mock.patch('aladdinsdk.common.authentication.adc.AladdinAPI')
+    @mock.patch('requests.get', side_effect=extmocks.mocked_successful_requests_get)
+    def test_execute_with_cursor_connector(self, requests_mock, api_patch, sfc_mock):
+        token_response_body = MagicMock()
+        token_response_body.access_token = "goldeneyegoldkey"
+        mock_api_client = MagicMock()
+        mock_api_client.call_api = Mock(return_value=token_response_body)
+        api_patch.return_value = mock_api_client
+
+        mock_snowflake_connection = MagicMock()
+        mock_snowflake_connection.is_closed.return_value = False
+        sfc_mock.return_value = mock_snowflake_connection
+
+        import aladdinsdk.adc.client
+        importlib.reload(aladdinsdk.adc.client)
+        from aladdinsdk.adc.client import ADCClient
+
+        test_subject = ADCClient()
+        mock_cursor = test_subject.get_connection().cursor.return_value
+        test_subject._execute_with_cursor("SELECT 1")
+        mock_cursor.execute.assert_called_with("SELECT 1")
+
+    @mock.patch('requests.get', side_effect=extmocks.mocked_successful_requests_get)
+    @mock.patch('snowflake.snowpark.Session.builder.configs')
+    @mock.patch('snowflake.snowpark.Session.SessionBuilder.create')
+    @mock.patch('aladdinsdk.common.authentication.adc.AladdinAPI')
+    def test_snowpark_query_sql_returns_dataframe(self, api_patch, sf_session_mock, sf_session_builder_mock, requests_mock):
+        token_response_body = MagicMock()
+        token_response_body.access_token = "goldeneyegoldkey"
+        mock_api_client = MagicMock()
+        mock_api_client.call_api = Mock(return_value=token_response_body)
+        api_patch.return_value = mock_api_client
+
+        import pandas as pd
+        expected_df = pd.DataFrame({'col_a': [1], 'col_b': ['test']})
+
+        mock_snowpark_session = MagicMock()
+        mock_snowpark_session.configure_mock(_conn=MagicMock())
+        mock_snowpark_session._conn.is_closed.return_value = False
+        mock_sql_result = MagicMock()
+        mock_sql_result.toPandas.return_value = expected_df
+        mock_snowpark_session.sql.return_value = mock_sql_result
+        sf_session_mock.return_value = mock_snowpark_session
+
+        import aladdinsdk.adc.client
+        importlib.reload(aladdinsdk.adc.client)
+        from aladdinsdk.adc.client import ADCClient
+
+        test_subject = ADCClient(connection_type="snowflake-snowpark-python")
+        result = test_subject.query_sql("SELECT * FROM test_table")
+        mock_snowpark_session.sql.assert_called_with("SELECT * FROM test_table")
+        pandastesting.assert_frame_equal(result, expected_df)
+
+    @mock.patch('requests.get', side_effect=extmocks.mocked_successful_requests_get)
+    @mock.patch('snowflake.snowpark.Session.builder.configs')
+    @mock.patch('snowflake.snowpark.Session.SessionBuilder.create')
+    @mock.patch('aladdinsdk.common.authentication.adc.AladdinAPI')
+    def test_snowpark_write_frame_returns_table(self, api_patch, sf_session_mock, sf_session_builder_mock, requests_mock):
+        token_response_body = MagicMock()
+        token_response_body.access_token = "goldeneyegoldkey"
+        mock_api_client = MagicMock()
+        mock_api_client.call_api = Mock(return_value=token_response_body)
+        api_patch.return_value = mock_api_client
+
+        mock_snowpark_session = MagicMock()
+        mock_snowpark_session.configure_mock(_conn=MagicMock())
+        mock_snowpark_session._conn.is_closed.return_value = False
+
+        mock_table = MagicMock()
+        mock_snowpark_session.write_pandas.return_value = mock_table
+        sf_session_mock.return_value = mock_snowpark_session
+
+        import pandas as pd
+        mock_df = pd.DataFrame({'A': [1, 2, 3]})
+
+        import aladdinsdk.adc.client
+        importlib.reload(aladdinsdk.adc.client)
+        from aladdinsdk.adc.client import ADCClient
+
+        test_subject = ADCClient(connection_type="snowflake-snowpark-python")
+        result = test_subject.write_frame(mock_df, "TEST_TABLE")
+        self.assertEqual(result, mock_table)
+
+    @mock.patch('snowflake.connector.connect')
+    @mock.patch('aladdinsdk.common.authentication.adc.AladdinAPI')
+    @mock.patch('requests.get', side_effect=extmocks.mocked_successful_requests_get)
+    def test_reconnect_connector_active_then_reconnects(self, requests_mock, api_patch, sfc_mock):
+        token_response_body = MagicMock()
+        token_response_body.access_token = "goldeneyegoldkey"
+        mock_api_client = MagicMock()
+        mock_api_client.call_api = Mock(return_value=token_response_body)
+        api_patch.return_value = mock_api_client
+
+        mock_snowflake_connection = MagicMock()
+        mock_snowflake_connection.is_closed.return_value = False
+        sfc_mock.return_value = mock_snowflake_connection
+
+        import aladdinsdk.adc.client
+        importlib.reload(aladdinsdk.adc.client)
+        from aladdinsdk.adc.client import ADCClient
+
+        test_subject = ADCClient()
+        old_conn = test_subject._connection
+        test_subject.reconnect()
+        old_conn.close.assert_called_once()
+        self.assertIsNotNone(test_subject._connection)
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_init_with_custom_session_params_no_query_tag(self, generate_conn_mock):
+        from aladdinsdk.adc.client import ADCClient
+        custom_params = {'TIMEZONE': 'UTC', 'CLIENT_SESSION_KEEP_ALIVE': True}
+        test_subject = ADCClient(session_parameters=custom_params)
+        self.assertEqual(test_subject._session_parameters['TIMEZONE'], 'UTC')
+        self.assertTrue(test_subject._session_parameters['CLIENT_SESSION_KEEP_ALIVE'])
+        self.assertIn('QUERY_TAG', test_subject._session_parameters)
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_validate_identifier_with_dollar_sign(self, generate_conn_mock):
+        from aladdinsdk.adc.client import _validate_identifier
+        _validate_identifier("MY$TABLE", "table")
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_validate_identifier_rejects_spaces(self, generate_conn_mock):
+        from aladdinsdk.adc.client import _validate_identifier
+        from aladdinsdk.common.error.asdkerrors import AsdkAdcException
+        with self.assertRaises(AsdkAdcException):
+            _validate_identifier("MY TABLE", "table")
+
+    @mock.patch("aladdinsdk.adc.client.ADCClient._generate_adc_connection", return_value=None)
+    def test_validate_identifier_rejects_semicolons(self, generate_conn_mock):
+        from aladdinsdk.adc.client import _validate_identifier
+        from aladdinsdk.common.error.asdkerrors import AsdkAdcException
+        with self.assertRaises(AsdkAdcException):
+            _validate_identifier("TABLE;DROP", "table")
