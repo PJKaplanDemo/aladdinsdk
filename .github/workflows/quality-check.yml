@@ -34,7 +34,7 @@ jobs:
     - name: Test with pytest
       run: |
         pip install pytest pytest-cov coverage
-        pytest test/ --cov=aladdinsdk --cov-report= --junitxml=junit/test-results.xml && coverage report -m
+        pytest test/ --cov=aladdinsdk --cov-fail-under=95 --cov-report= --junitxml=junit/test-results.xml && coverage report -m
     - name: Upload pytest test results
       uses: actions/upload-artifact@v4
       with:
