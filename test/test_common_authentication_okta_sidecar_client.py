@@ -231,15 +231,15 @@ class TestFetchOauthTokenFromOktaSidecarClient(TestCase):
         if orig_streamlit_pkg is not None:
             sys.modules[optional_streamlit_pkg_to_mock] = orig_streamlit_pkg
 
-    @mock.patch('aladdinsdk.common.authentication.api.oauth_token_cred_client.get_access_token_and_ttl_from_oauth_server')
-    @mock.patch('requests.get')
     @mock.patch('importlib.import_module')
-    @mock.patch('aladdinsdk.common.authentication.oauth.okta_sidecar_client._logger.debug')
     @mock.patch('aladdinsdk.common.authentication.oauth.okta_sidecar_client._COMPUTE_APP_TYPE', 'dash')
-    def test_oauth_token_failure_missing_flask_module(self, mock_logger_debug, mock_importlib, mock_requests_get, mock_oauth_server):
+    @mock.patch('aladdinsdk.common.authentication.oauth.okta_sidecar_client._logger.debug')
+    @mock.patch('requests.get')
+    @mock.patch('aladdinsdk.common.authentication.api.oauth_token_cred_client.get_access_token_and_ttl_from_oauth_server')
+    def test_oauth_token_failure_missing_flask_module(self, mock_oauth_server, mock_requests_get, mock_logger_debug, mock_importlib):
         mock_oauth_server.return_value = None, None
 
-        def mockedfunc():
+        def mockedfunc(*args, **kwargs):
             raise Exception('ImportError')
 
         mock_importlib.side_effect = mockedfunc
@@ -255,15 +255,15 @@ class TestFetchOauthTokenFromOktaSidecarClient(TestCase):
         mock_logger_debug.assert_called_with("Compute App http headers and/or Developer-Uid unavailable. "
                                              "Can not fetch access token from okta-sidecar server.")
 
-    @mock.patch('aladdinsdk.common.authentication.api.oauth_token_cred_client.get_access_token_and_ttl_from_oauth_server')
-    @mock.patch('requests.get')
     @mock.patch('importlib.import_module')
-    @mock.patch('aladdinsdk.common.authentication.oauth.okta_sidecar_client._logger.debug')
     @mock.patch('aladdinsdk.common.authentication.oauth.okta_sidecar_client._COMPUTE_APP_TYPE', 'streamlit')
-    def test_oauth_token_failure_missing_streamlit_module(self, mock_logger_debug, mock_importlib, mock_requests_get, mock_oauth_server):
+    @mock.patch('aladdinsdk.common.authentication.oauth.okta_sidecar_client._logger.debug')
+    @mock.patch('requests.get')
+    @mock.patch('aladdinsdk.common.authentication.api.oauth_token_cred_client.get_access_token_and_ttl_from_oauth_server')
+    def test_oauth_token_failure_missing_streamlit_module(self, mock_oauth_server, mock_requests_get, mock_logger_debug, mock_importlib):
         mock_oauth_server.return_value = None, None
 
-        def mockedfunc():
+        def mockedfunc(*args, **kwargs):
             raise Exception('ImportError')
 
         mock_importlib.side_effect = mockedfunc
