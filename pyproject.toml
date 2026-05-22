@@ -38,3 +38,20 @@ include = ["aladdinsdk*"]  # ["*"] by default
 
 [tool.setuptools.package-data]
 aladdinsdk = ["**/*.json", "api/codegen/codegen_allow_list.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+addopts = "--cov=aladdinsdk --cov-fail-under=95"
+
+[tool.coverage.run]
+source = ["aladdinsdk"]
+omit = [
+    "aladdinsdk/api/codegen/*",
+    "aladdinsdk/adc/*",
+    "aladdinsdk/common/authentication/adc.py",
+    "aladdinsdk/common/metrics/*",
+]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
