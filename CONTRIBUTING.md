@@ -48,7 +48,7 @@ Thank you for your understanding and cooperation! We look forward to your contri
 - Set BlackRock's `defaultWebServer`
 
 ### Testing
-- Ensure repository has at least 80% code coverage.
+- Ensure repository has at least 95% code coverage.
 - Install `pytest`, `pytest-cov` and `coverage` via pip. Run the following command to check code coverage:
     ```sh
     pytest test/ --cov=aladdinsdk --cov-report= && coverage report -m
